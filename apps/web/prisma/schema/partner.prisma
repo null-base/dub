@@ -200,3 +200,5 @@ model PartnerSalesChannel {
 
   @@unique([partnerId, salesChannel])
 }
+
+
