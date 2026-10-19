@@ -1,6 +1,6 @@
 import { acceptProgramInviteAction } from "@/lib/actions/partners/accept-program-invite";
 import { mutatePrefix } from "@/lib/swr/mutate";
-import { ProgramEnrollmentProps } from "@/lib/types";
+import { PartnerProfileProgramEnrollmentProps } from "@/lib/types";
 import { Button, buttonVariants } from "@dub/ui";
 import { cn } from "@dub/utils";
 import { useAction } from "next-safe-action/hooks";
@@ -14,7 +14,7 @@ export function ProgramInviteActions({
   className,
   buttonClassName,
 }: {
-  programEnrollment: ProgramEnrollmentProps;
+  programEnrollment: PartnerProfileProgramEnrollmentProps;
   className?: string;
   buttonClassName?: string;
 }) {
@@ -23,7 +23,11 @@ export function ProgramInviteActions({
 
   const { executeAsync, isPending } = useAction(acceptProgramInviteAction, {
     onSuccess: async () => {
-      await mutatePrefix("/api/partner-profile/programs");
+      // an accepted invite adds the program's bounties to the All programs list
+      await mutatePrefix([
+        "/api/partner-profile/programs",
+        "/api/partner-profile/bounties",
+      ]);
       toast.success("Program invite accepted!");
       router.push(`/programs/${program.slug}`);
     },

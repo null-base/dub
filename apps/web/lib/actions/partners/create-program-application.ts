@@ -9,11 +9,11 @@ import { getIP } from "@/lib/api/utils/get-ip";
 import { markApplicationEventSubmitted } from "@/lib/application-events/update-application-event";
 import { getApplicationEventCookieName } from "@/lib/application-events/utils";
 import { getSession } from "@/lib/auth";
-import { autoApproveProgramApplicationJob } from "@/lib/jobs/handlers/auto-approve-program-application-job";
 import { autoRejectProgramApplicationJob } from "@/lib/jobs/handlers/auto-reject-program-application-job";
 import { programApplicationReminderJob } from "@/lib/jobs/handlers/program-application-reminder-job";
 import { getNetworkProfileChecklistProgress } from "@/lib/network/get-network-profile-checklist-progress";
 import { backfillPartnerPlatforms } from "@/lib/partners/backfill-partner-platforms";
+import { dispatchPartnerApplicationReview } from "@/lib/partners/dispatch-partner-application-review";
 import { evaluateApplicationRequirements } from "@/lib/partners/evaluate-application-requirements";
 import {
   formatApplicationFormData,
@@ -458,6 +458,16 @@ async function createApplicationAndEnrollment({
         applications: [programApplication],
       });
 
+      // Detect and record fraud events for the partner when they apply to a program
+      const fraudDetection = detectAndRecordFraudApplication({
+        context: {
+          program,
+          partner,
+        },
+      }).catch((error) =>
+        console.error("Failed to detect application fraud", error),
+      );
+
       await Promise.allSettled([
         notifyProgramApplication({
           partner,
@@ -466,13 +476,22 @@ async function createApplicationAndEnrollment({
           application: programApplication,
         }),
 
-        // Auto-approve the partner if the group has auto-approval enabled
-        group.autoApprovePartnersEnabledAt
-          ? autoApproveProgramApplicationJob.dispatch(
-              { applicationId: programApplication.id },
-              { label: partner.id },
-            )
-          : Promise.resolve(null),
+        ...(result.reason === "requirementsNotMet"
+          ? []
+          : [
+              // Wait for fraud detection, so the review job sees the new fraud events
+              fraudDetection.then(() =>
+                dispatchPartnerApplicationReview({
+                  applicationId: programApplication.id,
+                  programId: program.id,
+                  partnerId: partner.id,
+                  autoApprovePartnersEnabledAt:
+                    group.autoApprovePartnersEnabledAt,
+                  applicationScreeningCriteria:
+                    program.applicationScreeningCriteria,
+                }),
+              ),
+            ]),
 
         // Send "partner.application_submitted" webhook (deprecated)
         sendWorkspaceWebhook({
@@ -501,13 +520,7 @@ async function createApplicationAndEnrollment({
           }),
         }),
 
-        // Detect and record fraud events for the partner when they apply to a program
-        detectAndRecordFraudApplication({
-          context: {
-            program,
-            partner,
-          },
-        }),
+        fraudDetection,
 
         markApplicationEventSubmitted({
           programId: program.id,

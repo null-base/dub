@@ -1,3 +1,4 @@
+import { getOwnedLinkImageKey } from "@/lib/api/links/get-owned-link-image-key";
 import { queuePartnerSearchSyncForLinks } from "@/lib/api/partners/queue-partner-search-sync";
 import { getPartnerEnrollmentInfo } from "@/lib/planetscale/get-partner-enrollment-info";
 import { prisma } from "@/lib/prisma";
@@ -73,8 +74,21 @@ export async function updateLink({
     testVariants,
     testStartedAt,
     testCompletedAt,
+    partnerLinkTitle,
+    partnerLinkComments,
     ...rest
   } = updatedLink;
+
+  const partnerLinkDetailsProvided =
+    partnerLinkTitle !== undefined || partnerLinkComments !== undefined;
+  const partnerLinkDetailsTitle =
+    typeof partnerLinkTitle === "string" && partnerLinkTitle.trim()
+      ? truncate(partnerLinkTitle.trim(), 120)
+      : null;
+  const partnerLinkDetailsComments =
+    typeof partnerLinkComments === "string" && partnerLinkComments.trim()
+      ? partnerLinkComments
+      : null;
   const changedTestCompletedAt = testCompletedAt !== oldLink.testCompletedAt;
 
   const combinedTagIds = combineTagIds({ tagId, tagIds });
@@ -157,6 +171,24 @@ export async function updateLink({
         },
       }),
 
+      ...(partnerLinkDetailsProvided &&
+      (partnerLinkDetailsTitle || partnerLinkDetailsComments)
+        ? {
+            partnerLinkDetails: {
+              upsert: {
+                create: {
+                  title: partnerLinkDetailsTitle,
+                  comments: partnerLinkDetailsComments,
+                },
+                update: {
+                  title: partnerLinkDetailsTitle,
+                  comments: partnerLinkDetailsComments,
+                },
+              },
+            },
+          }
+        : {}),
+
       // Shared dashboard
       ...(publicStats && {
         dashboard: {
@@ -174,6 +206,21 @@ export async function updateLink({
       webhooks: webhookIds ? true : false,
     },
   });
+
+  if (
+    partnerLinkDetailsProvided &&
+    !partnerLinkDetailsTitle &&
+    !partnerLinkDetailsComments
+  ) {
+    await prisma.partnerLinkDetails.deleteMany({
+      where: { linkId: id },
+    });
+  }
+
+  const previousImageKey =
+    oldLink.image && oldLink.image !== image
+      ? getOwnedLinkImageKey(oldLink.image, id)
+      : null;
 
   waitUntil(
     (async () => {
@@ -228,11 +275,8 @@ export async function updateLink({
             },
           }),
 
-        // If there's a valid old image and it starts with the same link ID but is different from the new image, delete it
-        oldLink.image &&
-          oldLink.image.startsWith(`${R2_URL}/images/${id}`) &&
-          oldLink.image !== image &&
-          storage.delete({ key: oldLink.image.replace(`${R2_URL}/`, "") }),
+        // Delete the previous preview image when it belongs to this link and is being replaced.
+        previousImageKey && storage.delete({ key: previousImageKey }),
 
         // Schedule AB test completion
         changedTestCompletedAt &&

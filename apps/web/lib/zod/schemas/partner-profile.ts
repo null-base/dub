@@ -31,16 +31,21 @@ import { DiscountSchema } from "./discount";
 import { LinkSchema } from "./links";
 import { booleanQuerySchema, getPaginationQuerySchema } from "./misc";
 import { payoutsQuerySchema } from "./payouts";
-import { ProgramEnrollmentSchema, ProgramSchema } from "./programs";
+import {
+  ProgramEnrollmentSchema,
+  ProgramPartnerLinkSchema,
+  ProgramSchema,
+} from "./programs";
 import { RewardSchema } from "./rewards";
 import { submittedLeadFormDataSchema } from "./submitted-lead-form";
-import { centsSchema } from "./utils";
+import { centsSchema, parseUrlSchema } from "./utils";
 
 export const PartnerEarningsSchema = CommissionSchema.omit({
   userId: true,
   invoiceId: true,
   metadata: true,
 }).extend({
+  amount: z.number().nullable(),
   customer: z
     .object({
       id: z.string(),
@@ -52,7 +57,11 @@ export const PartnerEarningsSchema = CommissionSchema.omit({
     id: true,
     shortLink: true,
     url: true,
-  }).nullish(),
+  })
+    .extend({
+      partnerLinkTitle: z.string().nullish(),
+    })
+    .nullish(),
 });
 
 export const getPartnerEarningsQuerySchema = getCommissionsQuerySchema
@@ -94,6 +103,32 @@ export const getPartnerEarningsTimeseriesSchema =
     timezone: z.string().optional(),
   });
 
+export const createPartnerProfileLinkSchema = z.object({
+  url: parseUrlSchema
+    .nullish()
+    .describe(
+      "The URL to shorten (if not provided, the program's default URL will be used).",
+    ),
+  key: z
+    .string()
+    .max(190)
+    .optional()
+    .describe(
+      "The short link slug. If not provided, a random 7-character slug will be generated.",
+    ),
+  partnerLinkTitle: z
+    .string()
+    .nullish()
+    .describe("The partner's private display title for the short link."),
+  partnerLinkComments: z
+    .string()
+    .nullish()
+    .describe("The partner's private comments for the short link."),
+});
+
+export const updatePartnerProfileLinkSchema =
+  createPartnerProfileLinkSchema.partial();
+
 const programIdOrSlugSchema = z
   .string()
   .optional()
@@ -120,6 +155,9 @@ export const partnerProfileEarningsQuerySchema =
 export const partnerProfileEarningsCountQuerySchema =
   getPartnerEarningsCountQuerySchema.extend({
     programIdOrSlug: programIdOrSlugSchema,
+    groupBy: z
+      .enum(["linkId", "customerId", "status", "type", "programId"])
+      .optional(),
   });
 
 export const partnerProfileEarningsTimeseriesQuerySchema =
@@ -190,8 +228,10 @@ export const PartnerProfileLinkSchema = LinkSchema.pick({
   leads: true,
   sales: true,
   saleAmount: true,
-  comments: true,
 }).extend({
+  saleAmount: centsSchema.nullable(),
+  partnerLinkTitle: z.string().nullish().default(null),
+  partnerLinkComments: z.string().nullish().default(null),
   createdAt: z.string().or(z.date()),
   partnerGroupDefaultLinkId: z.string().nullish(),
   clickReward: RewardSchema.nullable().default(null),
@@ -202,6 +242,42 @@ export const PartnerProfileLinkSchema = LinkSchema.pick({
   discountCodeDisabledAt: z.coerce.date().nullable().default(null),
 });
 
+export function mapPartnerLinkDetails<
+  T extends {
+    partnerLinkDetails?: {
+      title: string | null;
+      comments: string | null;
+    } | null;
+  },
+>(link: T) {
+  const { partnerLinkDetails, ...rest } = link;
+
+  return {
+    ...rest,
+    partnerLinkTitle: partnerLinkDetails?.title ?? null,
+    partnerLinkComments: partnerLinkDetails?.comments ?? null,
+  };
+}
+
+export function parsePartnerProfileEventLink<T extends { id: string }>(
+  eventLink: T,
+  links: {
+    id: string;
+    partnerLinkDetails?: {
+      title: string | null;
+      comments: string | null;
+    } | null;
+  }[],
+) {
+  const source = links.find((link) => link.id === eventLink.id);
+
+  return PartnerProfileLinkSchema.parse({
+    ...eventLink,
+    partnerLinkTitle: source?.partnerLinkDetails?.title ?? null,
+    partnerLinkComments: source?.partnerLinkDetails?.comments ?? null,
+  });
+}
+
 export const PartnerProfileCustomerSchema = CustomerEnrichedSchema.pick({
   id: true,
   email: true,
@@ -211,7 +287,18 @@ export const PartnerProfileCustomerSchema = CustomerEnrichedSchema.pick({
   firstSaleAt: true,
   subscriptionCanceledAt: true,
 }).extend({
-  activity: customerActivityResponseSchema,
+  activity: customerActivityResponseSchema.extend({
+    link: LinkSchema.pick({
+      id: true,
+      domain: true,
+      key: true,
+      shortLink: true,
+    })
+      .extend({
+        partnerLinkTitle: z.string().nullish(),
+      })
+      .nullish(),
+  }),
 });
 
 export const partnerProfileAnalyticsQuerySchema = analyticsQuerySchema.omit({
@@ -234,15 +321,32 @@ export const partnerProfileEventsQuerySchema = eventsQuerySchema.omit({
   folderId: true,
 });
 
+export const PartnerProfileProgramPartnerLinkSchema =
+  ProgramPartnerLinkSchema.extend({
+    saleAmount: centsSchema.nullable(),
+  });
+
 // GET /api/partner-profile/programs adds the reapplication timeframe, so that
 // a rejected program can say when the partner can apply again
 export const PartnerProfileProgramEnrollmentSchema =
   ProgramEnrollmentSchema.extend({
     reapplicationTimeframe: z.enum(ReapplicationTimeframe).nullish(),
+    inactiveAt: z
+      .date()
+      .nullish()
+      .describe(
+        "When the program banned, deactivated or archived the partner. For deactivated and archived enrollments, only set when `includeInactiveDates=true`. Null for other statuses, and when the date is not known.",
+      ),
+    links: z
+      .array(PartnerProfileProgramPartnerLinkSchema)
+      .nullable()
+      .describe("The partner's referral links in this program."),
   });
 
 export const partnerProfileProgramsQuerySchema = z.object({
   includeRewardsDiscounts: booleanQuerySchema.optional(),
+  // looks up when deactivated and archived enrollments became inactive
+  includeInactiveDates: booleanQuerySchema.optional(),
   // one status or a comma-separated list, for example "pending,rejected"
   status: z
     .string()
@@ -306,9 +410,23 @@ export const PartnerBountySchema = BountySchema.omit({
     totalLeads: z.number(),
     totalConversions: z.number(),
     totalSales: z.number(),
-    totalSaleAmount: centsSchema,
+    totalSaleAmount: centsSchema.nullable(),
     totalCommissions: centsSchema,
   }),
+});
+
+// used in GET /partner-profile/bounties, for all programs or for one program
+export const PartnerProfileBountySchema = PartnerBountySchema.extend({
+  program: PartnerProfileEarningsProgramSchema,
+});
+
+export const partnerProfileBountiesQuerySchema = z.object({
+  programIdOrSlug: z
+    .string()
+    .optional()
+    .describe(
+      "The ID or slug of the program to filter bounties by. If not provided, bounties across all active programs are returned.",
+    ),
 });
 
 export const invitePartnerUserSchema = z.object({

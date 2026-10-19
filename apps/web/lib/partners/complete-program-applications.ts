@@ -6,7 +6,6 @@ import { detectAndRecordFraudApplication } from "../api/fraud/detect-record-frau
 import { notifyProgramApplication } from "../api/partners/notify-program-application";
 import { queuePartnerSearchSync } from "../api/partners/queue-partner-search-sync";
 import { markApplicationEventSubmitted } from "../application-events/update-application-event";
-import { autoApproveProgramApplicationJob } from "../jobs/handlers/auto-approve-program-application-job";
 import { autoRejectProgramApplicationJob } from "../jobs/handlers/auto-reject-program-application-job";
 import { sendWorkspaceWebhook } from "../webhook/publish";
 import {
@@ -17,6 +16,7 @@ import {
   backfillPartnerPlatforms,
   mergeApplicationSocialPlatforms,
 } from "./backfill-partner-platforms";
+import { dispatchPartnerApplicationReview } from "./dispatch-partner-application-review";
 import { evaluateApplicationRequirements } from "./evaluate-application-requirements";
 import {
   formatApplicationFormData,
@@ -62,6 +62,9 @@ export async function completeProgramApplications(userEmail: string) {
     const programApplications = await prisma.programApplication.findMany({
       where: {
         email: userEmail,
+        // Reviewed applications are skipped. An instant rejection deletes the
+        // enrollment, and relinking would block the partner from reapplying.
+        status: "pending",
         enrollment: null,
         // Exclude any applications for programs the user is already enrolled in
         programId: {
@@ -211,6 +214,16 @@ export async function completeProgramApplications(userEmail: string) {
           },
         };
 
+        // Detect and record fraud events for the partner when they apply to a program
+        const fraudDetection = detectAndRecordFraudApplication({
+          context: {
+            program,
+            partner,
+          },
+        }).catch((error) =>
+          console.error("Failed to detect application fraud", error),
+        );
+
         await Promise.allSettled([
           ...(validApplication
             ? [
@@ -221,13 +234,18 @@ export async function completeProgramApplications(userEmail: string) {
                   application,
                 }),
 
-                // Auto-approve the partner if the group has auto-approval enabled
-                group?.autoApprovePartnersEnabledAt
-                  ? autoApproveProgramApplicationJob.dispatch(
-                      { applicationId: application.id },
-                      { label: partner.id },
-                    )
-                  : Promise.resolve(null),
+                // Wait for fraud detection, so the review job sees the new fraud events
+                fraudDetection.then(() =>
+                  dispatchPartnerApplicationReview({
+                    applicationId: application.id,
+                    programId: program.id,
+                    partnerId: partner.id,
+                    autoApprovePartnersEnabledAt:
+                      group?.autoApprovePartnersEnabledAt,
+                    applicationScreeningCriteria:
+                      program.applicationScreeningCriteria,
+                  }),
+                ),
 
                 // Send "partner.application_submitted" webhook (deprecated)
                 workspacesByProgramId.has(program.id) &&
@@ -270,13 +288,7 @@ export async function completeProgramApplications(userEmail: string) {
                 ),
               ]),
 
-          // Detect and record fraud events for the partner when they apply to a program
-          detectAndRecordFraudApplication({
-            context: {
-              program,
-              partner,
-            },
-          }),
+          fraudDetection,
         ]);
       }),
     );

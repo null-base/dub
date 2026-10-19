@@ -4,14 +4,15 @@ import {
   partnerBountySubmissionSchema,
   PartnerEarningsSchema,
   partnerPayoutMethodSchema,
+  PartnerProfileBountySchema,
   PartnerProfileCustomerSchema,
+  partnerProfileEarningsAnalyticsQuerySchema,
   PartnerProfileEarningsSchema,
   PartnerProfileLinkSchema,
   PartnerProfileProgramEnrollmentSchema,
   PartnerProfileTopLinkEarningsSchema,
   PartnerProfileTopProgramEarningsSchema,
   PartnerProfileTypeEarningsSchema,
-  partnerProfileEarningsAnalyticsQuerySchema,
   partnerSubmittedLeadsCountByStatusSchema,
   partnerUserSchema,
 } from "@/lib/zod/schemas/partner-profile";
@@ -403,7 +404,10 @@ export interface SAMLProviderProps {
   };
 }
 
-export type NewLinkProps = z.infer<typeof createLinkBodySchema>;
+export type NewLinkProps = z.infer<typeof createLinkBodySchema> & {
+  partnerLinkTitle?: string | null;
+  partnerLinkComments?: string | null;
+};
 
 type ProcessedLinkOverrides = "domain" | "key" | "url" | "projectId";
 
@@ -753,6 +757,10 @@ export type BountyListProps = z.infer<typeof BountyListSchema>;
 export type GroupBountySummaryProps = z.infer<typeof GroupBountySummarySchema>;
 
 export type PartnerBountyProps = z.infer<typeof PartnerBountySchema>;
+
+export type PartnerProfileBountyProps = z.infer<
+  typeof PartnerProfileBountySchema
+>;
 
 export type BountySubmissionProps = z.infer<
   typeof BountySubmissionExtendedSchema
