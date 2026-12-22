@@ -36,7 +36,7 @@ module.exports = withPlausibleProxy({
       "./node_modules/openid-client/**/*",
     ],
   },
-  experimental: {
+  experimental: { webpackMemoryOptimizations: true, cpus: 1,
     optimizePackageImports: [
       "@dub/email",
       "@dub/ui",
