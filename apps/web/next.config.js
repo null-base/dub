@@ -18,7 +18,7 @@ console.warn = (...args) => {
 };
 
 /** @type {import('next').NextConfig} */
-module.exports = withPlausibleProxy({
+module.exports = withPlausibleProxy({ productionBrowserSourceMaps: false,
   src: "https://plausible.io/js/pa-T9BPIqC3D0XQFZnP1vHfN.js",
   scriptPath: "/_proxy/plausible/script.js",
   apiPath: "/_proxy/plausible/event",
@@ -36,7 +36,7 @@ module.exports = withPlausibleProxy({
       "./node_modules/openid-client/**/*",
     ],
   },
-  experimental: { webpackMemoryOptimizations: true, cpus: 1,
+  experimental: { webpackMemoryOptimizations: true, parallelServerBuildTraces: false, parallelServerCompiles: false, cpus: 1,
     optimizePackageImports: [
       "@dub/email",
       "@dub/ui",
