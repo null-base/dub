@@ -140,7 +140,7 @@ module.exports = withPlausibleProxy({ productionBrowserSourceMaps: false, eslint
         missing: [
           {
             type: "host",
-            value: ".*(\\.dub\\.co|localhost)",
+            value: ".*(\\.dub\\.co|localhost)|dub\\.null-base\\.com",
           },
         ],
         destination: "/",
