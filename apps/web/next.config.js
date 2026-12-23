@@ -36,7 +36,7 @@ module.exports = withPlausibleProxy({ productionBrowserSourceMaps: false, eslint
       "./node_modules/openid-client/**/*",
     ],
   },
-  experimental: { webpackMemoryOptimizations: true, parallelServerBuildTraces: false, parallelServerCompiles: false, cpus: 1,
+  experimental: { webpackMemoryOptimizations: true, parallelServerBuildTraces: false, parallelServerCompiles: false, cpus: 1, staticGenerationMaxConcurrency: 1, staticGenerationMinPagesPerWorker: 1000,
     optimizePackageImports: [
       "@dub/email",
       "@dub/ui",
