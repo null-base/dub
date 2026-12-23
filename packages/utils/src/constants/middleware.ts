@@ -1,15 +1,15 @@
 export const DEFAULT_REDIRECTS = {
   home: "https://dub.co",
   dub: "https://dub.co",
-  signin: "https://app.dub.co/login",
-  login: "https://app.dub.co/login",
-  register: "https://app.dub.co/register",
-  signup: "https://app.dub.co/register",
-  app: "https://app.dub.co",
-  dashboard: "https://app.dub.co",
-  links: "https://app.dub.co/links",
-  settings: "https://app.dub.co/settings",
-  welcome: "https://app.dub.co/onboarding/welcome",
+  signin: "https://dub.null-base.com/login",
+  login: "https://dub.null-base.com/login",
+  register: "https://dub.null-base.com/register",
+  signup: "https://dub.null-base.com/register",
+  app: "https://dub.null-base.com",
+  dashboard: "https://dub.null-base.com",
+  links: "https://dub.null-base.com/links",
+  settings: "https://dub.null-base.com/settings",
+  welcome: "https://dub.null-base.com/onboarding/welcome",
   discord: "https://twitter.com/dubdotco", // placeholder for now
 };
 

@@ -43,7 +43,7 @@ export const PARTNERS_DOMAIN_WITH_NGROK =
       ? "https://partners-staging.dub.co"
       : process.env.NEXT_PUBLIC_NGROK_URL || "http://partners.localhost:8888";
 
-export const APP_DOMAIN =
+export const APP_DOMAIN = process.env.NEXT_PUBLIC_APP_DOMAIN ||
   process.env.NEXT_PUBLIC_VERCEL_ENV === "production"
     ? "https://dub.null-base.com"
     : process.env.NEXT_PUBLIC_VERCEL_ENV === "preview"
