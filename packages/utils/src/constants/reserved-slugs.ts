@@ -13,7 +13,6 @@ export const RESERVED_SLUGS = [
   "deeplink",
   "robots.txt",
   "undefined",
-  "null",
   "proxy",
   "account",
   "api",

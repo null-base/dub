@@ -24,7 +24,8 @@ export const getDubAdminRole = async (userId: string) => {
     where: {
       userId_projectId: {
         userId,
-        projectId: DUB_WORKSPACE_ID,
+        projectId:
+          process.env.NEXT_PUBLIC_DUB_ADMIN_WORKSPACE_ID || DUB_WORKSPACE_ID,
       },
     },
     select: {

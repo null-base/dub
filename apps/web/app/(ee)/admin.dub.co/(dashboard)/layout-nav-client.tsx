@@ -52,6 +52,7 @@ export function AdminNav() {
   const [openPopover, setOpenPopover] = useState(false);
   const { isMobile } = useMediaQuery();
   const pathname = usePathname();
+  const basePath = pathname?.startsWith("/admin-panel") ? "/admin-panel" : "";
   const { data: session, status } = useSession();
 
   const visibleTabs = useMemo(
@@ -71,14 +72,18 @@ export function AdminNav() {
     <div className="flex w-full flex-col gap-1 p-2">
       {visibleTabs.map((tab) => {
         const isActive =
-          pathname === tab.href || pathname?.startsWith(`${tab.href}/`);
+          pathname === `${basePath}${tab.href}` ||
+          (pathname === basePath && tab.href === "/") ||
+          pathname?.startsWith(`${basePath}${tab.href}/`);
         return (
           <Link
             key={tab.href}
             href={
               tab.href === "/partners/network"
-                ? "/partners/network?networkStatus=submitted"
-                : tab.href
+                ? `${basePath}/partners/network?networkStatus=submitted`
+                : tab.href === "/"
+                  ? basePath || "/"
+                  : `${basePath}${tab.href}`
             }
             className={`block w-full rounded-md px-4 py-2 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-100 active:bg-neutral-200 ${
               isActive ? "bg-neutral-100" : ""
@@ -130,15 +135,18 @@ export function AdminNav() {
               <div className="flex items-center gap-4">
                 {visibleTabs.map((tab) => {
                   const isActive =
-                    pathname === tab.href ||
-                    pathname?.startsWith(`${tab.href}/`);
+                    pathname === `${basePath}${tab.href}` ||
+                    (pathname === basePath && tab.href === "/") ||
+                    pathname?.startsWith(`${basePath}${tab.href}/`);
                   return (
                     <Link
                       key={tab.href}
                       href={
                         tab.href === "/partners/network"
-                          ? "/partners/network?networkStatus=submitted"
-                          : tab.href
+                          ? `${basePath}/partners/network?networkStatus=submitted`
+                          : tab.href === "/"
+                            ? basePath || "/"
+                            : `${basePath}${tab.href}`
                       }
                       className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
                         isActive

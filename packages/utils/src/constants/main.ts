@@ -17,6 +17,7 @@ export const API_DOMAIN =
 
 export const ADMIN_HOSTNAMES = new Set([
   "admin.dub.co",
+  "dub-admin.null-base.com",
   "admin-staging.dub.co",
   "admin.localhost:8888",
   "admin.localhost",
@@ -43,7 +44,8 @@ export const PARTNERS_DOMAIN_WITH_NGROK =
       ? "https://partners-staging.dub.co"
       : process.env.NEXT_PUBLIC_NGROK_URL || "http://partners.localhost:8888";
 
-export const APP_DOMAIN = process.env.NEXT_PUBLIC_APP_DOMAIN ||
+export const APP_DOMAIN =
+  process.env.NEXT_PUBLIC_APP_DOMAIN ||
   process.env.NEXT_PUBLIC_VERCEL_ENV === "production"
     ? "https://dub.null-base.com"
     : process.env.NEXT_PUBLIC_VERCEL_ENV === "preview"
@@ -62,7 +64,12 @@ export const isAppHostname = (hostname: string) => {
     // pattern of our preview URLs are always "dub-<random-string>.dub.co"
     return hostname.startsWith("dub-") && hostname.endsWith(".dub.co");
   }
-  return new Set(["app.dub.co", "dub.null-base.com", "localhost:8888", "localhost"]).has(hostname);
+  return new Set([
+    "app.dub.co",
+    "dub.null-base.com",
+    "localhost:8888",
+    "localhost",
+  ]).has(hostname);
 };
 
 export const DUB_LOGO = "https://assets.dub.co/logo.png";
@@ -71,7 +78,8 @@ export const DUB_QR_LOGO = "https://assets.dub.co/logo.png";
 export const DUB_WORDMARK = "https://assets.dub.co/wordmark.png";
 export const DUB_THUMBNAIL = "https://assets.dub.co/thumbnail.jpg";
 
-export const DUB_WORKSPACE_ID = "cl7pj5kq4006835rbjlt2ofka";
+export const DUB_WORKSPACE_ID =
+  process.env.NEXT_PUBLIC_DUB_ADMIN_WORKSPACE_ID || "cl7pj5kq4006835rbjlt2ofka";
 export const ACME_WORKSPACE_ID = "clrei1gld0002vs9mzn93p8ik";
 export const ACME_PROGRAM_ID = "prog_CYCu7IMAapjkRpTnr8F1azjN";
 export const DEMO_WORKSPACE_ID = "ws_1M0ZVT8Y8C8J2GXFC125KGYCQ";

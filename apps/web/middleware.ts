@@ -38,6 +38,15 @@ export default async function middleware(req: NextRequest, ev: NextFetchEvent) {
   logger.info(...transformMiddlewareRequest(req));
   ev.waitUntil(logger.flush());
 
+  // self-hosted admin panel under /admin-panel (must precede AppMiddleware,
+  // which would otherwise treat "admin-panel" as a workspace slug)
+  if (
+    (path === "/admin-panel" || path.startsWith("/admin-panel/")) &&
+    isAppHostname(domain)
+  ) {
+    return AdminMiddleware(req, "/admin-panel");
+  }
+
   // for app.dub.co
   if (isAppHostname(domain)) {
     return AppMiddleware(req);
@@ -73,7 +82,12 @@ export default async function middleware(req: NextRequest, ev: NextFetchEvent) {
     return NextResponse.redirect(DEFAULT_REDIRECTS[key]);
   }
 
-  if (ADMIN_HOSTNAMES.has(domain)) {
+  if (
+    (path === "/admin-panel" || path.startsWith("/admin-panel/")) &&
+    isAppHostname(domain)
+  ) {
+    return AdminMiddleware(req, "/admin-panel");
+  } else if (ADMIN_HOSTNAMES.has(domain)) {
     return AdminMiddleware(req);
   }
 
