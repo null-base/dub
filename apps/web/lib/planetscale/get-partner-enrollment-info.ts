@@ -55,7 +55,7 @@ export const getPartnerEnrollmentInfo = async ({
     };
   }
 
-  const { rows } = await conn.execute<QueryResult>(
+  const { rows } = await (conn as any).execute<QueryResult>(
     `SELECT
       Partner.id,
       Partner.name,

@@ -59,7 +59,7 @@ export async function getPayoutsTimeseries({
     queryParams.push("failed");
   }
 
-  const { rows } = await conn.execute<{
+  const { rows } = await (conn as any).execute<{
     date: string;
     payouts: number;
     fees: number;

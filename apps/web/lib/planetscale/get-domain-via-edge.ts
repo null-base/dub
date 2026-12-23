@@ -14,7 +14,7 @@ export const getDomainViaEdge = async (domain: string) => {
   }
 
   const { rows } =
-    (await conn.execute<EdgeDomainProps>(
+    (await (conn as any).execute<EdgeDomainProps>(
       "SELECT * FROM Domain WHERE slug = ?",
       [domain],
     )) || {};
