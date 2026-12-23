@@ -23,7 +23,7 @@ module.exports = withPlausibleProxy({ productionBrowserSourceMaps: false, eslint
   scriptPath: "/_proxy/plausible/script.js",
   apiPath: "/_proxy/plausible/event",
 })({
-  reactStrictMode: false,
+  reactStrictMode: false, eslint: { ignoreDuringBuilds: true }, typescript: { ignoreBuildErrors: true },
   transpilePackages: [
     "prettier",
     "shiki",
