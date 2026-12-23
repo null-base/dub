@@ -2,8 +2,8 @@ import { Redis } from "@upstash/redis";
 
 // Initiate Redis instance by connecting to REST URL
 export const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL || "",
-  token: process.env.UPSTASH_REDIS_REST_TOKEN || "",
+  url: process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "",
+  token: process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "",
 });
 
 // This is a separate global Redis instance that we use
@@ -16,10 +16,10 @@ const hasGlobalRedisConfig =
 const redisConfig = {
   url: hasGlobalRedisConfig
     ? process.env.UPSTASH_GLOBAL_REDIS_REST_URL
-    : process.env.UPSTASH_REDIS_REST_URL || "",
+    : process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "",
   token: hasGlobalRedisConfig
     ? process.env.UPSTASH_GLOBAL_REDIS_REST_TOKEN
-    : process.env.UPSTASH_REDIS_REST_TOKEN || "",
+    : process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "",
 };
 
 export const redisGlobal = new Redis(redisConfig);
