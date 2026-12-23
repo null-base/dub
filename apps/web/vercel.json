@@ -1,1 +1,1 @@
-{ "buildCommand": "cd ../.. \u0026\u0026 NODE_OPTIONS=--max-old-space-size=4096 pnpm exec turbo build --filter=web --concurrency=1" }
+{}

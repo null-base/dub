@@ -6,7 +6,7 @@ import { CommissionStatus } from "@prisma/client";
 import { PublishBatchRequest } from "@upstash/qstash";
 import { logAndRespond } from "../../utils";
 
-export const maxDuration = 600;
+export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 // This cron job aggregates due commissions (pending commissions that are past the partner group's holding period) into payouts.

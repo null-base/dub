@@ -5,7 +5,7 @@ import { createCustomCommissionJob } from "@/lib/jobs/handlers/create-custom-com
 import { logAndRespond } from "../../utils";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 600;
+export const maxDuration = 300;
 
 // GET /api/cron/rewards/queue-custom-commissions
 // Fans out create-custom-commission-job for each due custom reward (daily UTC).

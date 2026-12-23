@@ -13,7 +13,7 @@ import { CampaignStatus, CampaignType } from "@prisma/client";
 import { logAndRespond } from "../../utils";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 600;
+export const maxDuration = 300;
 
 // GET /api/cron/campaigns/queue-scheduled
 // Fans out due marketing broadcasts and (on the 12h tick) scheduled transactional workflows.

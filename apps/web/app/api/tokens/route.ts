@@ -148,7 +148,7 @@ export const POST = withWorkspace(
         });
       },
       {
-        isolationLevel: Prisma.TransactionIsolationLevel.ReadUncommitted,
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
         maxWait: 5000,
         timeout: 5000,
       },

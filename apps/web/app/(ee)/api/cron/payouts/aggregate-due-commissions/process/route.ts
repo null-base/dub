@@ -15,7 +15,7 @@ import {
 import * as z from "zod/v4";
 import { logAndRespond } from "../../../utils";
 
-export const maxDuration = 600;
+export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 const BATCH_SIZE = 100;
