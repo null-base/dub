@@ -369,7 +369,7 @@ class StorageClient {
 
   private _getBucketName(bucket: BucketType) {
     if (bucket === "public") {
-      const bucketName = process.env.STORAGE_PUBLIC_BUCKET;
+      const bucketName = process.env.STORAGE_PUBLIC_BUCKET || process.env.STORAGE_BUCKET;
 
       if (!bucketName) {
         throw new Error("STORAGE_PUBLIC_BUCKET is not set");
@@ -379,7 +379,7 @@ class StorageClient {
     }
 
     if (bucket === "private") {
-      const bucketName = process.env.STORAGE_PRIVATE_BUCKET;
+      const bucketName = process.env.STORAGE_PRIVATE_BUCKET || process.env.STORAGE_BUCKET;
 
       if (!bucketName) {
         throw new Error("STORAGE_PRIVATE_BUCKET is not set");
