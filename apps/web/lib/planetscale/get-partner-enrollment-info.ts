@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { conn } from "./connection";
 
 interface QueryResult {

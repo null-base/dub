@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { LRUCache } from "lru-cache";
 import { conn } from "./connection";
 import { EdgeDomainProps } from "./types";

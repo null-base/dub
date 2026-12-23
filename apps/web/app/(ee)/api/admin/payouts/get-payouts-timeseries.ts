@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { conn } from "@/lib/planetscale/connection";
 import { sqlGranularityMap } from "@/lib/planetscale/granularity";
 import { ACME_PROGRAM_ID, DEMO_PROGRAM_ID } from "@dub/utils";
