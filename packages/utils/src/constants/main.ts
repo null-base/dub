@@ -62,7 +62,7 @@ export const isAppHostname = (hostname: string) => {
     // pattern of our preview URLs are always "dub-<random-string>.dub.co"
     return hostname.startsWith("dub-") && hostname.endsWith(".dub.co");
   }
-  return new Set(["app.dub.co", "localhost:8888", "localhost"]).has(hostname);
+  return new Set(["app.dub.co", "dub.null-base.com", "localhost:8888", "localhost"]).has(hostname);
 };
 
 export const DUB_LOGO = "https://assets.dub.co/logo.png";
